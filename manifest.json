@@ -1,0 +1,17 @@
+{
+  "name": "ChikChukChat",
+  "short_name": "CCC",
+  "description": "WhatsApp any number without saving it as a contact",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fafafa",
+  "theme_color": "#25D366",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect fill='%2325D366' width='512' height='512' rx='100'/><text x='256' y='350' text-anchor='middle' font-size='260' fill='white'>💬</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ChikChukChat</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#25D366">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%2325D366' width='100' height='100' rx='20'/><text x='50' y='68' text-anchor='middle' font-size='50' fill='white'>💬</text></svg>">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--green:#25D366;--dark:#111;--gray:#888;--bg:#fafafa;--card:#fff;--border:#e0e0e0}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1a1a;--card:#2a2a2a;--dark:#f0f0f0;--border:#444;--gray:#aaa}}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--dark);min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:1.5rem 1rem}
+h1{font-size:1.6rem;margin-bottom:.25rem}
+.subtitle{color:var(--gray);font-size:.85rem;margin-bottom:2rem}
+.card{background:var(--card);border-radius:16px;padding:1.5rem;width:100%;max-width:400px;box-shadow:0 2px 12px rgba(0,0,0,.08)}
+.input-row{display:flex;gap:.5rem;margin-bottom:1rem}
+.country-select{background:var(--card);border:2px solid var(--border);border-radius:12px;padding:.7rem .5rem;font-size:1rem;color:var(--dark);cursor:pointer;min-width:90px}
+.country-select:focus{border-color:var(--green);outline:none}
+.phone-input{flex:1;border:2px solid var(--border);border-radius:12px;padding:.7rem .75rem;font-size:1.1rem;background:var(--card);color:var(--dark);min-width:0}
+.phone-input:focus{border-color:var(--green);outline:none}
+.btn{width:100%;padding:.85rem;border:none;border-radius:12px;background:var(--green);color:#fff;font-size:1.05rem;font-weight:600;cursor:pointer;transition:opacity .2s}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn:not(:disabled):hover{opacity:.88}
+.recents{margin-top:1.25rem}
+.recents-label{font-size:.8rem;color:var(--gray);margin-bottom:.5rem}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chip{background:var(--card);border:1.5px solid var(--border);border-radius:20px;padding:.4rem .85rem;font-size:.9rem;cursor:pointer;transition:border-color .2s;display:flex;align-items:center;gap:.35rem}
+.chip:hover{border-color:var(--green)}
+.chip .remove{color:var(--gray);font-size:.75rem;margin-left:.15rem;padding:0 .15rem;cursor:pointer}
+.chip .remove:hover{color:#e74c3c}
+.install-hint{margin-top:1.5rem;text-align:center;font-size:.78rem;color:var(--gray)}
+</style>
+</head>
+<body>
+
+<h1>ChikChukChat</h1>
+<p class="subtitle">WhatsApp any number, no contact needed</p>
+
+<div class="card">
+  <div class="input-row">
+    <select class="country-select" id="countryCode">
+      <option value="972">🇮🇱 +972</option>
+      <option value="1">🇺🇸 +1</option>
+      <option value="44">🇬🇧 +44</option>
+      <option value="49">🇩🇪 +49</option>
+      <option value="33">🇫🇷 +33</option>
+      <option value="34">🇪🇸 +34</option>
+      <option value="39">🇮🇹 +39</option>
+      <option value="91">🇮🇳 +91</option>
+      <option value="55">🇧🇷 +55</option>
+      <option value="61">🇦🇺 +61</option>
+      <option value="81">🇯🇵 +81</option>
+      <option value="86">🇨🇳 +86</option>
+      <option value="7">🇷🇺 +7</option>
+      <option value="380">🇺🇦 +380</option>
+      <option value="90">🇹🇷 +90</option>
+      <option value="971">🇦🇪 +971</option>
+      <option value="966">🇸🇦 +966</option>
+      <option value="20">🇪🇬 +20</option>
+      <option value="27">🇿🇦 +27</option>
+    </select>
+    <input type="tel" inputmode="numeric" class="phone-input" id="phoneInput" placeholder="Phone number" autocomplete="off">
+  </div>
+  <button class="btn" id="openBtn" disabled>Open in WhatsApp</button>
+
+  <div class="recents" id="recentsSection" style="display:none">
+    <div class="recents-label">Recent numbers</div>
+    <div class="chips" id="chipsList"></div>
+  </div>
+</div>
+
+<p class="install-hint" id="installHint" style="display:none">Tap to install as app on your device</p>
+
+<script>
+const phoneInput = document.getElementById('phoneInput');
+const countryCode = document.getElementById('countryCode');
+const openBtn = document.getElementById('openBtn');
+const recentsSection = document.getElementById('recentsSection');
+const chipsList = document.getElementById('chipsList');
+const installHint = document.getElementById('installHint');
+
+const STORAGE_KEY = 'ccc_recents';
+const MAX_RECENTS = 5;
+
+function digits(s) { return s.replace(/\D/g, ''); }
+
+function isValid() { return digits(phoneInput.value).length >= 7; }
+
+function updateBtn() { openBtn.disabled = !isValid(); }
+
+function getRecents() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveRecent(code, number) {
+  const entry = code + ':' + number;
+  let recents = getRecents().filter(r => r !== entry);
+  recents.unshift(entry);
+  if (recents.length > MAX_RECENTS) recents = recents.slice(0, MAX_RECENTS);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(recents));
+  renderRecents();
+}
+
+function removeRecent(entry) {
+  const recents = getRecents().filter(r => r !== entry);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(recents));
+  renderRecents();
+}
+
+function renderRecents() {
+  const recents = getRecents();
+  if (!recents.length) { recentsSection.style.display = 'none'; return; }
+  recentsSection.style.display = '';
+  chipsList.innerHTML = '';
+  recents.forEach(entry => {
+    const [code, num] = entry.split(':');
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+
+    const label = document.createElement('span');
+    label.textContent = '+' + code + ' ' + num;
+    label.addEventListener('click', () => openWhatsApp(code, num));
+
+    const remove = document.createElement('span');
+    remove.className = 'remove';
+    remove.textContent = '✕';
+    remove.addEventListener('click', (e) => { e.stopPropagation(); removeRecent(entry); });
+
+    chip.appendChild(label);
+    chip.appendChild(remove);
+    chipsList.appendChild(chip);
+  });
+}
+
+function openWhatsApp(code, number) {
+  const clean = digits(number);
+  const full = code + clean;
+  saveRecent(code, clean);
+  window.open('https://wa.me/' + full, '_blank');
+}
+
+function handleSubmit() {
+  if (!isValid()) return;
+  openWhatsApp(countryCode.value, phoneInput.value);
+  phoneInput.value = '';
+  updateBtn();
+}
+
+phoneInput.addEventListener('input', updateBtn);
+phoneInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleSubmit(); });
+openBtn.addEventListener('click', handleSubmit);
+
+phoneInput.focus();
+renderRecents();
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js');
+}
+
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installHint.style.display = '';
+  installHint.style.cursor = 'pointer';
+  installHint.addEventListener('click', () => {
+    deferredPrompt.prompt();
+    deferredPrompt.userChoice.then(() => { installHint.style.display = 'none'; deferredPrompt = null; });
+  });
+});
+</script>
+</body>
+</html>
